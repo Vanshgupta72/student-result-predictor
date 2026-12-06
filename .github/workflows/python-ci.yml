@@ -25,7 +25,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pytest
       - name: Run model pipeline tests
-        run: python -m pytest -q
+        run: python -m pytest -q tests
       - name: Check CLI entry points
         run: |
           python src/train.py --help

@@ -16,7 +16,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, RobustScaler, FunctionTransformer
+from sklearn.preprocessing import RobustScaler, FunctionTransformer
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.linear_model import LogisticRegression
 
@@ -29,7 +29,6 @@ MODEL_DIR = ROOT / "models"
 REPORT_DIR = ROOT / "reports"
 
 NUMERIC_FEATURES = ["Study_hours", "Attendance", "Sleep_hours", "Internet_usage"]
-CATEGORICAL_FEATURES = ["Gender", "City"]
 TARGET = "Result"
 
 
@@ -55,13 +54,9 @@ def build_pipeline(model_name: str) -> Pipeline:
         ("log_transform", FunctionTransformer(safe_log_transform, feature_names_out="one-to-one")),
         ("scaler", RobustScaler()),
     ])
-    categorical_pipeline = Pipeline([
-        ("imputer", SimpleImputer(strategy="most_frequent")),
-        ("encoder", OneHotEncoder(handle_unknown="ignore")),
-    ])
+    # Demographic/proxy fields (gender and city) are intentionally excluded.
     preprocessor = ColumnTransformer([
         ("numeric", numeric_pipeline, NUMERIC_FEATURES),
-        ("categorical", categorical_pipeline, CATEGORICAL_FEATURES),
     ])
 
     models = {
@@ -91,7 +86,7 @@ def main() -> None:
         parser.error("--test-size must be between 0.05 and 0.5.")
 
     df = load_data(args.data)
-    X = df[NUMERIC_FEATURES + CATEGORICAL_FEATURES]
+    X = df[NUMERIC_FEATURES]
     y = df[TARGET].astype(str).str.strip().str.title()
     if not set(y.unique()).issubset({"Pass", "Fail"}):
         raise ValueError("Target column 'Result' must contain only Pass and Fail.")

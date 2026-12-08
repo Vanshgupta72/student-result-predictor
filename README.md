@@ -1,6 +1,6 @@
 # Student Result Predictor
 
-A machine-learning project that predicts a student's academic result (`Pass` / `Fail`) from study hours, attendance, sleep hours, internet usage, gender, and city.
+A machine-learning project that predicts a student's academic result (`Pass` / `Fail`) from study hours, attendance, sleep hours, and internet usage.
 
 > **Important:** The included dataset generator creates synthetic data using a rule-based target. This is a learning/demo project, not a validated educational assessment tool. Its metrics measure how well a model learns that synthetic rule and should not be interpreted as real-world student-performance accuracy.
 
@@ -10,6 +10,7 @@ A machine-learning project that predicts a student's academic result (`Pass` / `
 - Missing-value imputation and numeric/categorical preprocessing
 - Train/test split before fitting preprocessing to prevent data leakage
 - Classical ML models: Random Forest (default), Logistic Regression, and KNN
+- Gender and city are retained only as synthetic dataset columns and are excluded from model features
 - Evaluation metrics: accuracy, precision, recall, F1, confusion matrix, and ROC-AUC when available
 - Saved scikit-learn pipeline for repeatable predictions
 - Optional TensorFlow neural-network experiment in a separate script
@@ -94,7 +95,7 @@ The trained pipeline is saved to `models/student_result_predictor.joblib` and me
 Train a model first, then run:
 
 ```bash
-python src/predict.py --study-hours 6 --attendance 85 --sleep-hours 7 --internet-usage 3 --gender Female --city Delhi
+python src/predict.py --study-hours 6 --attendance 85 --sleep-hours 7 --internet-usage 3
 ```
 
 The prediction script loads the complete saved preprocessing-and-model pipeline, so inference uses the same transformations as training.

@@ -119,8 +119,8 @@ This experiment uses its own train-fitted preprocessing pipeline and saves its m
 | `Attendance` | Numeric | Attendance percentage |
 | `Sleep_hours` | Numeric | Daily sleep hours |
 | `Internet_usage` | Numeric | Daily internet usage hours |
-| `Gender` | Categorical | Student gender category in synthetic data |
-| `City` | Categorical | City category in synthetic data |
+| `Gender` | Categorical | Synthetic metadata; excluded from model features |
+| `City` | Categorical | Synthetic metadata; excluded from model features |
 | `Result` | Target | `Pass` or `Fail` |
 
 ## Methodology
@@ -128,15 +128,16 @@ This experiment uses its own train-fitted preprocessing pipeline and saves its m
 1. Load or generate the data.
 2. Separate features and target.
 3. Split raw rows into train and test partitions using stratification.
-4. Fit imputers, transformations, and encoders only on the training partition through a scikit-learn `Pipeline`.
-5. Train the selected classifier.
-6. Evaluate on the held-out test partition.
-7. Save the full pipeline and evaluation report.
+4. Use only the four numeric academic-behaviour features; demographic and location fields are excluded.
+5. Fit imputers and transformations only on the training partition through a scikit-learn `Pipeline`.
+6. Train the selected classifier.
+7. Evaluate on the held-out test partition.
+8. Save the full pipeline and evaluation report.
 
 ## Limitations and responsible use
 
 - The target is created by a simple rule based on study hours, attendance, and internet usage. The model can learn this rule rather than genuine academic ability.
-- Gender and city are included as demonstration categorical inputs; consider excluding sensitive or irrelevant attributes in real educational systems.
+- Gender and city remain in the synthetic CSV only; they are deliberately excluded from model training and prediction.
 - Do not use predictions to make high-stakes decisions about students.
 - For a meaningful real-world model, use consented, representative, privacy-protected data and evaluate fairness, calibration, and generalization.
 

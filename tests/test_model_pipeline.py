@@ -2,11 +2,13 @@ from pathlib import Path
 import sys
 
 import pandas as pd
+import pytest
 
 # Make src/ modules importable when pytest runs from the repository root.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from train import build_pipeline
+from predict import build_prediction_input
 
 
 def sample_features():
@@ -49,3 +51,32 @@ def test_pipeline_handles_unseen_city_category():
 
     prediction = pipeline.predict(unseen)
     assert prediction[0] in {"Pass", "Fail"}
+
+
+
+def test_model_predictions_ignore_demographic_fields():
+    features = sample_features()
+    labels = sample_targets()
+    pipeline = build_pipeline("random_forest")
+    pipeline.fit(features, labels)
+
+    original = pipeline.predict(features.iloc[:4])
+    changed = features.iloc[:4].copy()
+    changed["Gender"] = ["Other", "Other", "Other", "Other"]
+    changed["City"] = ["Unknown"] * 4
+    assert (pipeline.predict(changed) == original).all()
+
+
+def test_prediction_input_rejects_out_of_range_and_non_finite_values():
+    for bad in (-1, 25, float("nan"), float("inf")):
+        with pytest.raises(ValueError):
+            build_prediction_input(bad, 80, 7, 4)
+    with pytest.raises(ValueError, match="Attendance"):
+        build_prediction_input(5, 101, 7, 4)
+
+
+def test_prediction_input_contains_only_academic_numeric_features():
+    frame = build_prediction_input(5, 80, 7, 4)
+    assert list(frame.columns) == [
+        "Study_hours", "Attendance", "Sleep_hours", "Internet_usage"
+    ]

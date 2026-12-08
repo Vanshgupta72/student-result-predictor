@@ -1,5 +1,7 @@
 # Student Result Predictor
 
+[![CI](https://github.com/Vanshgupta72/student-result-predictor/actions/workflows/python-ci.yml/badge.svg)](https://github.com/Vanshgupta72/student-result-predictor/actions/workflows/python-ci.yml)
+
 A machine-learning project that predicts a student's academic result (`Pass` / `Fail`) from study hours, attendance, sleep hours, and internet usage.
 
 > **Important:** The included dataset generator creates synthetic data using a rule-based target. This is a learning/demo project, not a validated educational assessment tool. Its metrics measure how well a model learns that synthetic rule and should not be interpreted as real-world student-performance accuracy.

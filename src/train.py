@@ -37,7 +37,7 @@ def load_data(data_path: Path) -> pd.DataFrame:
         print("Dataset not found. Generating the synthetic dataset...")
         save_dataset(generate_dataset(), data_path)
     df = pd.read_csv(data_path)
-    required = set(NUMERIC_FEATURES + CATEGORICAL_FEATURES + [TARGET])
+    required = set(NUMERIC_FEATURES + [TARGET])
     missing = required.difference(df.columns)
     if missing:
         raise ValueError(f"Dataset is missing required columns: {sorted(missing)}")

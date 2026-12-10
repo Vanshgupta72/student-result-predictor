@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
@@ -29,6 +30,12 @@ MODEL_DIR = ROOT / "models"
 REPORT_DIR = ROOT / "reports"
 
 NUMERIC_FEATURES = ["Study_hours", "Attendance", "Sleep_hours", "Internet_usage"]
+NUMERIC_LIMITS = {
+    "Study_hours": (0.0, 24.0),
+    "Attendance": (0.0, 100.0),
+    "Sleep_hours": (0.0, 24.0),
+    "Internet_usage": (0.0, 24.0),
+}
 TARGET = "Result"
 
 
@@ -43,6 +50,30 @@ def load_data(data_path: Path) -> pd.DataFrame:
         raise ValueError(f"Dataset is missing required columns: {sorted(missing)}")
     if df.empty:
         raise ValueError("Dataset is empty.")
+
+    # Match training-data constraints to the values accepted by the prediction API.
+    for column, (minimum, maximum) in NUMERIC_LIMITS.items():
+        original = df[column]
+        numeric = pd.to_numeric(original, errors="coerce")
+        malformed = original.notna() & numeric.isna()
+        if malformed.any():
+            raise ValueError(f"Feature '{column}' contains non-numeric values.")
+        finite = numeric.dropna().to_numpy(dtype=float)
+        if not np.isfinite(finite).all():
+            raise ValueError(f"Feature '{column}' contains non-finite values.")
+        if ((numeric.dropna() < minimum) | (numeric.dropna() > maximum)).any():
+            raise ValueError(f"Feature '{column}' must be between {minimum:g} and {maximum:g}.")
+        df[column] = numeric
+
+    labels = df[TARGET]
+    if labels.isna().any() or labels.astype(str).str.strip().eq("").any():
+        raise ValueError("Target column 'Result' cannot contain missing or blank labels.")
+    normalized = labels.astype(str).str.strip().str.title()
+    if not set(normalized.unique()).issubset({"Pass", "Fail"}):
+        raise ValueError("Target column 'Result' must contain only Pass and Fail.")
+    if normalized.value_counts().reindex(["Pass", "Fail"], fill_value=0).min() < 2:
+        raise ValueError("Dataset must contain at least two rows for each target class.")
+    df[TARGET] = normalized
     return df
 
 
@@ -88,8 +119,11 @@ def main() -> None:
     df = load_data(args.data)
     X = df[NUMERIC_FEATURES]
     y = df[TARGET].astype(str).str.strip().str.title()
-    if not set(y.unique()).issubset({"Pass", "Fail"}):
-        raise ValueError("Target column 'Result' must contain only Pass and Fail.")
+    class_count = len(y.unique())
+    test_rows = int(np.ceil(len(y) * args.test_size))
+    train_rows = len(y) - test_rows
+    if test_rows < class_count or train_rows < class_count:
+        raise ValueError("Dataset is too small for a stratified split at this --test-size; add samples or choose a larger test set.")
 
     # Split raw data BEFORE fitting preprocessing to prevent data leakage.
     X_train, X_test, y_train, y_test = train_test_split(

@@ -111,6 +111,7 @@ def test_load_data_rejects_out_of_range_or_non_finite_features(tmp_path, column,
         "Sleep_hours": [6, 7, 8, 7], "Internet_usage": [3, 4, 5, 6],
         "Result": ["Fail", "Fail", "Pass", "Pass"],
     })
+    frame[column] = frame[column].astype(float)
     frame.loc[0, column] = value
     path = tmp_path / "invalid.csv"
     frame.to_csv(path, index=False)

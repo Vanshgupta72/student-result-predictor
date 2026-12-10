@@ -7,7 +7,7 @@ import pytest
 # Make src/ modules importable when pytest runs from the repository root.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from train import build_pipeline
+from train import build_pipeline, load_data
 from predict import build_prediction_input
 
 
@@ -80,3 +80,52 @@ def test_prediction_input_contains_only_academic_numeric_features():
     assert list(frame.columns) == [
         "Study_hours", "Attendance", "Sleep_hours", "Internet_usage"
     ]
+
+
+
+def test_load_data_rejects_non_numeric_training_feature(tmp_path):
+    frame = pd.DataFrame({
+        "Study_hours": ["five"], "Attendance": [80],
+        "Sleep_hours": [7], "Internet_usage": [4],
+        "Result": ["Pass"],
+    })
+    # Add a second row per class so class-count validation is not the failure reason.
+    frame = pd.concat([frame, pd.DataFrame({
+        "Study_hours": [6, 3, 4], "Attendance": [85, 50, 60],
+        "Sleep_hours": [7, 6, 8], "Internet_usage": [3, 8, 5],
+        "Result": ["Pass", "Fail", "Fail"],
+    })], ignore_index=True)
+    path = tmp_path / "invalid.csv"
+    frame.to_csv(path, index=False)
+    with pytest.raises(ValueError, match="non-numeric"):
+        load_data(path)
+
+
+@pytest.mark.parametrize("column,value", [
+    ("Study_hours", 25), ("Attendance", 101),
+    ("Sleep_hours", -1), ("Internet_usage", float("inf")),
+])
+def test_load_data_rejects_out_of_range_or_non_finite_features(tmp_path, column, value):
+    frame = pd.DataFrame({
+        "Study_hours": [2, 3, 4, 5], "Attendance": [60, 70, 80, 90],
+        "Sleep_hours": [6, 7, 8, 7], "Internet_usage": [3, 4, 5, 6],
+        "Result": ["Fail", "Fail", "Pass", "Pass"],
+    })
+    frame.loc[0, column] = value
+    path = tmp_path / "invalid.csv"
+    frame.to_csv(path, index=False)
+    with pytest.raises(ValueError):
+        load_data(path)
+
+
+def test_load_data_allows_missing_numeric_values_for_pipeline_imputation(tmp_path):
+    frame = pd.DataFrame({
+        "Study_hours": [2, None, 4, 5], "Attendance": [60, 70, 80, 90],
+        "Sleep_hours": [6, 7, 8, 7], "Internet_usage": [3, 4, 5, 6],
+        "Result": ["Fail", "Fail", "Pass", "Pass"],
+    })
+    path = tmp_path / "valid.csv"
+    frame.to_csv(path, index=False)
+    loaded = load_data(path)
+    assert pd.isna(loaded.loc[1, "Study_hours"])
+    assert set(loaded["Result"]) == {"Pass", "Fail"}

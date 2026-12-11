@@ -38,7 +38,10 @@ def generate_dataset(n_samples: int = 200_000, random_state: int = 42) -> pd.Dat
 
     outlier_count = min(5, n_samples)
     outlier_rows = rng.choice(df.index, size=outlier_count, replace=False)
-    df.loc[outlier_rows, "Study_hours"] = rng.integers(25, 100, size=outlier_count)
+    # Keep injected boundary outliers within the same valid range enforced by training.
+    df.loc[outlier_rows, "Study_hours"] = rng.choice(
+        [0.0, 24.0], size=outlier_count
+    )
     return df
 
 

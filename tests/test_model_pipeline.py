@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from train import build_pipeline, load_data
 from predict import build_prediction_input
+from data_generation import generate_dataset, save_dataset
 
 
 def sample_features():
@@ -129,4 +130,16 @@ def test_load_data_allows_missing_numeric_values_for_pipeline_imputation(tmp_pat
     frame.to_csv(path, index=False)
     loaded = load_data(path)
     assert pd.isna(loaded.loc[1, "Study_hours"])
+    assert set(loaded["Result"]) == {"Pass", "Fail"}
+
+
+
+def test_generated_dataset_passes_training_data_validation(tmp_path):
+    generated = generate_dataset(n_samples=2_000, random_state=7)
+    dataset_path = save_dataset(generated, tmp_path / "generated.csv")
+
+    loaded = load_data(dataset_path)
+
+    assert len(loaded) == 2_000
+    assert loaded["Study_hours"].dropna().between(0, 24).all()
     assert set(loaded["Result"]) == {"Pass", "Fail"}
